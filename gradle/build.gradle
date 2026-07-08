@@ -1,0 +1,620 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.5.14'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	// toolchain 블록은 컴파일 시 JDK21을 강제하므로,
+	// JRE만 있는 환경에서 의존성 resolve만 할 때는 우회 필요.
+	// 'skipToolchain' Gradle property가 있으면 toolchain 비활성화
+	if (!project.hasProperty('skipToolchain')) {
+		toolchain {
+			languageVersion = JavaLanguageVersion.of(21)
+		}
+	}
+}
+
+repositories {
+	// nexus-private 레포지토리 (폐쇄망 환경용)
+	maven {
+		name = 'nexus-private'
+		url = 'http://10.250.104.160:8081/repository/private-maven/'
+		allowInsecureProtocol = true   // HTTP 사용 시 필수 (Gradle 7+)
+		// 인증이 필요하다면 ~/.gradle/gradle.properties 에 nexusUser/nexusPass 설정 후 주석 해제
+		// credentials {
+		//     username = providers.gradleProperty('nexusUser').get()
+		//     password = providers.gradleProperty('nexusPass').get()
+		// }
+	}
+	
+	// 로컬 빌드 테스트용 Maven Central
+	// mavenCentral()
+}
+
+ext {
+	queryDslVersion = '5.1.0'
+	jjwtVersion = '0.12.6'
+}
+
+dependencies {
+	// Web / Validation
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+	// Security
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+
+	// JPA + PostgreSQL
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	runtimeOnly 'org.postgresql:postgresql'
+
+	// QueryDSL
+	implementation "com.querydsl:querydsl-jpa:${queryDslVersion}:jakarta"
+	annotationProcessor "com.querydsl:querydsl-apt:${queryDslVersion}:jakarta"
+	annotationProcessor 'jakarta.annotation:jakarta.annotation-api'
+	annotationProcessor 'jakarta.persistence:jakarta.persistence-api'
+
+	// Redis
+	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+
+	// Mail (legacy 인증: 회원가입 인증, 비밀번호 찾기)
+	implementation 'org.springframework.boot:spring-boot-starter-mail'
+
+	// JWT (jjwt) — legacy 인증 모드용
+	implementation "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
+	runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
+	runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
+
+	// Azure OpenAI: 호출은 RestClient(Spring built-in) 사용 — REST API가 더 단순함
+
+	// dotenv (Spring property source from .env)
+	implementation 'me.paulschwarz:spring-dotenv:4.0.0'
+
+	// Lombok
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	// Test
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.security:spring-security-test'
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // SSO / OAuth2 / JWT
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+
+    // 설정값 암호화 (DB 패스워드 등)
+    implementation 'com.github.ulisesbocchio:jasypt-spring-boot-starter:3.0.5'
+
+
+    // =========================
+    // Database
+    // =========================
+
+    // MyBatis
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.5'
+
+    // DB 마이그레이션 (스키마 버전 관리)
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+
+
+    // =========================
+    // Redis / Cache
+    // =========================
+    implementation 'redis.clients:jedis'
+
+
+    // =========================
+    // Async / Streaming
+    // =========================
+
+    // Reactive (챗 Agent SSE 스트리밍)
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+
+    // Kafka
+    implementation 'org.springframework.kafka:spring-kafka'
+
+    // AOP
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+
+    // Resilience4j (Circuit Breaker - 외부 AI/LLM 연동 장애 대비)
+    implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
+    implementation 'io.github.resilience4j:resilience4j-reactor:2.2.0'
+
+
+    // =========================
+    // Observability / Monitoring
+    // =========================
+
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'io.micrometer:micrometer-tracing-bridge-brave'
+    implementation 'io.zipkin.reporter2:zipkin-reporter-brave'
+
+
+    // =========================
+    // HTTP Client (외부 시스템 연계)
+    // =========================
+
+    implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
+    implementation 'org.apache.httpcomponents.client5:httpclient5'
+
+
+    // =========================
+    // File / Export
+    // =========================
+
+    // Excel (데이터 요청 결과 다운로드)
+    implementation 'org.apache.poi:poi:5.3.0'
+    implementation 'org.apache.poi:poi-ooxml:5.3.0'
+
+    // CSV
+    implementation 'com.opencsv:opencsv:5.9'
+
+    // AWS S3 / Object Storage (Iceberg 레이크하우스 연동)
+    implementation 'software.amazon.awssdk:s3:2.26.27'
+    implementation 'software.amazon.awssdk:sts:2.26.27'
+
+
+    // =========================
+    // API Docs
+    // =========================
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.14'
+
+
+    // =========================
+    // Utilities
+    // =========================
+
+    // MapStruct (DTO ↔ Entity 매핑)
+    implementation 'org.mapstruct:mapstruct:1.6.3'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+
+    // Apache Commons
+    implementation 'org.apache.commons:commons-lang3'
+    implementation 'org.apache.commons:commons-collections4:4.4'
+    implementation 'commons-io:commons-io:2.16.1'
+
+    // Guava
+    implementation 'com.google.guava:guava:33.2.1-jre'
+
+    // Jackson 확장
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310'
+    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-csv'
+
+    // Thymeleaf (공지/FAQ 메일 템플릿)
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    implementation 'nz.net.ultraq.thymeleaf:thymeleaf-layout-dialect'
+
+
+    // =========================
+    // Test
+    // =========================
+    testImplementation 'org.springframework.kafka:spring-kafka-test'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
+    testImplementation 'org.testcontainers:kafka'
+}
+
+
+// Spring Cloud / Testcontainers / AWS BOM 버전 관리
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:2024.0.1"
+        mavenBom "org.testcontainers:testcontainers-bom:1.20.1"
+        mavenBom "software.amazon.awssdk:bom:2.26.27"
+    }
+}
+
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+// build.gradle에 추가
+task copyToMavenLocal(type: Copy) {
+    from configurations.runtimeClasspath
+    into "$buildDir/libs-flat"
+}
+
+// Gradle 플러그인 아티팩트(마커 POM + 실제 JAR)를 Maven 레이아웃으로 수집
+// 사용: ./gradlew downloadPluginsForNexus -PofflinePrep=true
+configurations {
+    gradlePluginsToCache
+    implicitBomsToCache {
+        transitive = false
+    }
+}
+
+dependencies {
+    // 플러그인 마커 (POM only) — Gradle plugins {} 블록이 plugin id로 찾는 좌표
+    gradlePluginsToCache 'org.springframework.boot:org.springframework.boot.gradle.plugin:3.5.14'
+    gradlePluginsToCache 'io.spring.dependency-management:io.spring.dependency-management.gradle.plugin:1.1.7'
+    // 실제 플러그인 구현 JAR
+    gradlePluginsToCache 'org.springframework.boot:spring-boot-gradle-plugin:3.5.14'
+    gradlePluginsToCache 'io.spring.gradle:dependency-management-plugin:1.1.7'
+
+    // Spring Boot 의 implicit BOM / parent POM (코드 안에서 자동 import 되어 POM 스캔으로 안 잡힘)
+    implicitBomsToCache 'org.springframework.boot:spring-boot-dependencies:3.5.14@pom'
+    implicitBomsToCache 'org.springframework.boot:spring-boot-parent:3.5.14@pom'
+    implicitBomsToCache 'org.springframework.boot:spring-boot-starter-parent:3.5.14@pom'
+}
+
+task downloadImplicitBomsForNexus {
+    description = 'Spring Boot 등 플러그인이 implicit 로 import 하는 BOM/parent POM 수집'
+    group = 'distribution'
+
+    def outputDir = file("$buildDir/maven-repo")
+
+    doLast {
+        outputDir.mkdirs()
+        def config = configurations.implicitBomsToCache
+
+        config.resolvedConfiguration.lenientConfiguration.artifacts.each { artifact ->
+            def id = artifact.moduleVersion.id
+            def groupPath = id.group.replace('.', '/')
+            def targetDir = file("$outputDir/$groupPath/${id.name}/${id.version}")
+            targetDir.mkdirs()
+            project.copy {
+                from artifact.file
+                into targetDir
+            }
+            println "  + ${id.group}:${id.name}:${id.version} (POM)"
+        }
+    }
+}
+
+// build/maven-repo 내 모든 POM의 <parent> 와 <dependencyManagement>/<scope>import</scope> 를
+// 재귀적으로 추적해 빠진 부모/BOM POM 을 채워 넣음
+task downloadParentPomsForNexus {
+    description = 'POM의 parent / import BOM 체인을 재귀 수집 (Nexus 업로드용)'
+    group = 'distribution'
+
+    def outputDir = file("$buildDir/maven-repo")
+
+    doLast {
+        if (!outputDir.exists()) {
+            throw new GradleException("$outputDir 가 없습니다. 먼저 downloadDependenciesForNexus 실행")
+        }
+
+        def visited = [] as Set
+        def pending = [] as Set
+
+        // POM 의 properties 와 parent 체인 properties 를 합쳐서 반환
+        def loadProperties
+        loadProperties = { File pomFile, Map props ->
+            if (!pomFile.exists()) return props
+            try {
+                def xml = new XmlSlurper().parse(pomFile)
+                // 부모 properties 먼저 (자식이 덮어씀)
+                if (xml.parent.size() > 0) {
+                    def g = xml.parent.groupId.text()
+                    def a = xml.parent.artifactId.text()
+                    def v = xml.parent.version.text()
+                    if (g && a && v) {
+                        def parentPath = file("$outputDir/${g.replace('.', '/')}/$a/$v/$a-${v}.pom")
+                        loadProperties(parentPath, props)
+                    }
+                }
+                if (xml.properties.size() > 0) {
+                    xml.properties.children().each { props[it.name().toString()] = it.text() }
+                }
+                def thisG = xml.groupId.text() ?: (xml.parent.size() > 0 ? xml.parent.groupId.text() : '')
+                def thisV = xml.version.text() ?: (xml.parent.size() > 0 ? xml.parent.version.text() : '')
+                props['project.version'] = thisV
+                props['project.groupId'] = thisG
+                props['project.artifactId'] = xml.artifactId.text()
+            } catch (Exception ignored) {}
+            return props
+        }
+
+        def substitute = { String s, Map props ->
+            if (s == null) return ''
+            int safety = 0
+            while (s.contains('${') && safety++ < 10) {
+                def replaced = s.replaceAll(/\$\{([^}]+)\}/) { full, key ->
+                    props[key] != null ? props[key] : full
+                }
+                if (replaced == s) break
+                s = replaced
+            }
+            return s
+        }
+
+        def collectFromPom = { File pomFile ->
+            try {
+                def xml = new XmlSlurper().parse(pomFile)
+                def props = loadProperties(pomFile, [:])
+                // <parent>
+                if (xml.parent.size() > 0) {
+                    def g = substitute(xml.parent.groupId.text(), props)
+                    def a = substitute(xml.parent.artifactId.text(), props)
+                    def v = substitute(xml.parent.version.text(), props)
+                    if (g && a && v && !v.contains('${')) pending << "${g}:${a}:${v}".toString()
+                }
+                // <dependencyManagement> 의 import-scope BOM
+                xml.'**'.findAll { node ->
+                    node.name() == 'dependency' &&
+                            node.scope.text() == 'import' &&
+                            node.type.text() == 'pom'
+                }.each { d ->
+                    def g = substitute(d.groupId.text(), props)
+                    def a = substitute(d.artifactId.text(), props)
+                    def v = substitute(d.version.text(), props)
+                    if (g && a && v && !v.contains('${')) pending << "${g}:${a}:${v}".toString()
+                }
+            } catch (Exception e) {
+                println "[parse skip] ${pomFile.name}: ${e.message}"
+            }
+        }
+
+        // 초기 POM 전체 스캔
+        fileTree(outputDir).matching { include '**/*.pom' }.each { collectFromPom(it as File) }
+
+        int totalAdded = 0
+        for (int iter = 0; iter < 20; iter++) {
+            def toFetch = pending.findAll { !visited.contains(it) } as Set
+            if (toFetch.isEmpty()) break
+            visited.addAll(toFetch)
+            pending.removeAll(toFetch)
+
+            // 이미 maven-repo 에 존재하는 것은 제외
+            def actuallyMissing = toFetch.findAll { coord ->
+                def parts = coord.split(':')
+                def g = parts[0], a = parts[1], v = parts[2]
+                !file("$outputDir/${g.replace('.', '/')}/$a/$v/$a-${v}.pom").exists()
+            }
+            if (actuallyMissing.isEmpty()) continue
+
+            def cfg = configurations.detachedConfiguration()
+            cfg.transitive = false
+            actuallyMissing.each { coord ->
+                def parts = coord.split(':')
+                cfg.dependencies.add(dependencies.create([
+                        group  : parts[0],
+                        name   : parts[1],
+                        version: parts[2],
+                        ext    : 'pom'
+                ]))
+            }
+
+            try {
+                cfg.resolvedConfiguration.lenientConfiguration.artifacts.each { artifact ->
+                    def id = artifact.moduleVersion.id
+                    def groupPath = id.group.replace('.', '/')
+                    def targetDir = file("$outputDir/$groupPath/${id.name}/${id.version}")
+                    targetDir.mkdirs()
+                    project.copy {
+                        from artifact.file
+                        into targetDir
+                    }
+                    totalAdded++
+                    // 새로 받은 POM 도 다시 스캔 (그 부모도 받기 위해)
+                    def newPom = file("$targetDir/${id.name}-${id.version}.pom")
+                    if (newPom.exists()) collectFromPom(newPom)
+                }
+                cfg.resolvedConfiguration.lenientConfiguration.unresolvedModuleDependencies.each { unr ->
+                    println "[unresolved] ${unr.selector}: ${unr.problem?.message}"
+                }
+            } catch (Exception e) {
+                println "[batch fail] ${e.message}"
+            }
+        }
+
+        println "Parent/BOM POM 추가 수집: ${totalAdded}개"
+    }
+}
+
+task downloadPluginsForNexus {
+    description = 'Gradle 플러그인 아티팩트를 build/maven-repo 에 수집 (Nexus 업로드용)'
+    group = 'distribution'
+
+    def outputDir = file("$buildDir/maven-repo")
+
+    doLast {
+        outputDir.mkdirs()
+
+        // 1) gradlePluginsToCache: 플러그인 마커 POM 보장
+        // 2) buildscript.configurations.classpath: 실제 플러그인 런타임 classpath
+        //    (commons-compress, httpclient5, slf4j-api 등 transitive 포함)
+        def configsToProcess = [configurations.gradlePluginsToCache, buildscript.configurations.classpath]
+
+        def componentIds = [] as Set
+
+        configsToProcess.each { config ->
+            // JAR 복사
+            try {
+                config.resolvedConfiguration.resolvedArtifacts.each { artifact ->
+                    def id = artifact.moduleVersion.id
+                    def groupPath = id.group.replace('.', '/')
+                    def targetDir = file("$outputDir/$groupPath/${id.name}/${id.version}")
+                    targetDir.mkdirs()
+                    project.copy {
+                        from artifact.file
+                        into targetDir
+                    }
+                }
+            } catch (Exception e) {
+                println "[plugin jar skip] ${config.name}: ${e.message}"
+            }
+
+            // 컴포넌트 ID 수집 (POM 받기 위함)
+            try {
+                config.incoming.resolutionResult.allDependencies.each { dep ->
+                    if (dep.hasProperty('selected')) {
+                        componentIds << dep.selected.id
+                    }
+                }
+            } catch (Exception ignored) { }
+        }
+
+        // POM 일괄 다운로드 (플러그인 마커 + 실제 plugin/transitive POM)
+        def pomResult = dependencies.createArtifactResolutionQuery()
+                .forComponents(componentIds)
+                .withArtifacts(MavenModule, MavenPomArtifact)
+                .execute()
+        pomResult.resolvedComponents.each { component ->
+            component.getArtifacts(MavenPomArtifact).each { artifact ->
+                if (artifact instanceof ResolvedArtifactResult) {
+                    def id = component.id
+                    def groupPath = id.group.replace('.', '/')
+                    def targetDir = file("$outputDir/$groupPath/${id.module}/${id.version}")
+                    targetDir.mkdirs()
+                    project.copy {
+                        from artifact.file
+                        into targetDir
+                    }
+                }
+            }
+        }
+
+        // Gradle Module Metadata (.module) 파일 복사
+        // Gradle plugin 들은 .module 을 우선 사용하므로 Nexus 에도 함께 올려야 함
+        def gradleCacheRoot = file(System.getProperty('user.home') + '/.gradle/caches/modules-2/files-2.1')
+        int moduleCopied = 0
+        if (gradleCacheRoot.exists()) {
+            componentIds.each { id ->
+                def cacheDir = file("$gradleCacheRoot/${id.group}/${id.module}/${id.version}")
+                if (cacheDir.exists()) {
+                    cacheDir.eachFileRecurse { f ->
+                        if (f.name.endsWith('.module')) {
+                            def targetDir = file("$outputDir/${id.group.replace('.', '/')}/${id.module}/${id.version}")
+                            targetDir.mkdirs()
+                            project.copy {
+                                from f
+                                into targetDir
+                            }
+                            moduleCopied++
+                        }
+                    }
+                }
+            }
+        }
+
+        println "플러그인 다운로드 완료: ${outputDir.absolutePath} (.module ${moduleCopied}개)"
+    }
+}
+
+// Nexus 업로드용: 모든 의존성을 Maven 레포지토리 레이아웃으로 다운로드 (JAR + POM + sources)
+import org.gradle.api.artifacts.result.ResolvedArtifactResult
+import org.gradle.maven.MavenModule
+import org.gradle.maven.MavenPomArtifact
+import org.gradle.jvm.JvmLibrary
+import org.gradle.language.base.artifact.SourcesArtifact
+import org.gradle.language.java.artifact.JavadocArtifact
+
+task downloadDependenciesForNexus {
+    description = '모든 의존성을 Maven 레이아웃으로 build/maven-repo 에 수집 (Nexus 업로드용)'
+    group = 'distribution'
+
+    def outputDir = file("$buildDir/maven-repo")
+
+    doLast {
+        outputDir.mkdirs()
+
+        def resolvableConfigs = configurations.findAll {
+            it.canBeResolved && it.name != 'implicitBomsToCache'
+        }
+        // 1) 모든 의존성 컴포넌트 ID 수집 (transitive 포함)
+        def componentIds = [] as Set
+        resolvableConfigs.each { config ->
+            try {
+                config.incoming.resolutionResult.allDependencies.each { dep ->
+                    if (dep.hasProperty('selected')) {
+                        componentIds << dep.selected.id
+                    }
+                }
+            } catch (Exception e) { println "[skip] ${config?.name}: ${e.message}" }
+        }
+
+        // 2) JAR (메인 아티팩트) 복사
+        resolvableConfigs.each { config ->
+            try {
+                config.resolvedConfiguration.resolvedArtifacts.each { artifact ->
+                    def id = artifact.moduleVersion.id
+                    def groupPath = id.group.replace('.', '/')
+                    def targetDir = file("$outputDir/$groupPath/${id.name}/${id.version}")
+                    targetDir.mkdirs()
+                    project.copy {
+                        from artifact.file
+                        into targetDir
+                    }
+                }
+            } catch (Exception e) { println "[skip] ${config?.name}: ${e.message}" }
+        }
+
+        // 3) POM 파일 복사 (Nexus가 메타데이터 인식하려면 필수)
+        def pomResult = dependencies.createArtifactResolutionQuery()
+                .forComponents(componentIds)
+                .withArtifacts(MavenModule, MavenPomArtifact)
+                .execute()
+
+        pomResult.resolvedComponents.each { component ->
+            component.getArtifacts(MavenPomArtifact).each { artifact ->
+                if (artifact instanceof ResolvedArtifactResult) {
+                    def id = component.id
+                    def groupPath = id.group.replace('.', '/')
+                    def targetDir = file("$outputDir/$groupPath/${id.module}/${id.version}")
+                    targetDir.mkdirs()
+                    project.copy {
+                        from artifact.file
+                        into targetDir
+                    }
+                }
+            }
+        }
+
+        // 3.5) .module 파일 (Gradle Module Metadata) 복사
+        def gradleCacheRoot = file(System.getProperty('user.home') + '/.gradle/caches/modules-2/files-2.1')
+        if (gradleCacheRoot.exists()) {
+            componentIds.each { id ->
+                def cacheDir = file("$gradleCacheRoot/${id.group}/${id.module}/${id.version}")
+                if (cacheDir.exists()) {
+                    cacheDir.eachFileRecurse { f ->
+                        if (f.name.endsWith('.module')) {
+                            def targetDir = file("$outputDir/${id.group.replace('.', '/')}/${id.module}/${id.version}")
+                            targetDir.mkdirs()
+                            project.copy {
+                                from f
+                                into targetDir
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4) sources / javadoc (선택 - IDE 편의용, 실패 무시)
+        try {
+            def srcResult = dependencies.createArtifactResolutionQuery()
+                    .forComponents(componentIds)
+                    .withArtifacts(JvmLibrary, SourcesArtifact, JavadocArtifact)
+                    .execute()
+            srcResult.resolvedComponents.each { component ->
+                [SourcesArtifact, JavadocArtifact].each { type ->
+                    component.getArtifacts(type).each { artifact ->
+                        if (artifact instanceof ResolvedArtifactResult) {
+                            def id = component.id
+                            def groupPath = id.group.replace('.', '/')
+                            def targetDir = file("$outputDir/$groupPath/${id.module}/${id.version}")
+                            targetDir.mkdirs()
+                            project.copy {
+                                from artifact.file
+                                into targetDir
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) { }
+
+        println "다운로드 완료: ${outputDir.absolutePath}"
+    }
+}

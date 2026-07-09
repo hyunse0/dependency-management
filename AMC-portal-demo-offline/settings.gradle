@@ -1,0 +1,39 @@
+// Nexus 사용 여부: 루트의 use-nexus.ps1/use-internet.ps1 이 설정하는 NEXUS_MAVEN_URL 환경변수로 판단.
+// 레거시 호환: -PofflinePrep=true 를 직접 줘도 강제로 외부 레포(공식 Plugin Portal/Maven Central) 사용.
+pluginManagement {
+	def nexusMavenUrl = System.getenv('NEXUS_MAVEN_URL')
+	def offlinePrep = gradle.startParameter.projectProperties['offlinePrep'] == 'true'
+	def useNexus = nexusMavenUrl && !offlinePrep
+	repositories {
+		if (useNexus) {
+			maven {
+				name = 'nexus-private'
+				url = nexusMavenUrl
+				allowInsecureProtocol = true
+			}
+		} else {
+			gradlePluginPortal()
+			mavenCentral()
+		}
+	}
+}
+
+dependencyResolutionManagement {
+	def nexusMavenUrl = System.getenv('NEXUS_MAVEN_URL')
+	def offlinePrep = gradle.startParameter.projectProperties['offlinePrep'] == 'true'
+	def useNexus = nexusMavenUrl && !offlinePrep
+	repositoriesMode = RepositoriesMode.PREFER_SETTINGS
+	repositories {
+		if (useNexus) {
+			maven {
+				name = 'nexus-private'
+				url = nexusMavenUrl
+				allowInsecureProtocol = true
+			}
+		} else {
+			mavenCentral()
+		}
+	}
+}
+
+rootProject.name = 'demo'

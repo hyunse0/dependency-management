@@ -18,22 +18,8 @@ java {
 	}
 }
 
-repositories {
-	// nexus-private 레포지토리 (폐쇄망 환경용)
-	maven {
-		name = 'nexus-private'
-		url = 'http://10.250.104.160:8081/repository/private-maven/'
-		allowInsecureProtocol = true   // HTTP 사용 시 필수 (Gradle 7+)
-		// 인증이 필요하다면 ~/.gradle/gradle.properties 에 nexusUser/nexusPass 설정 후 주석 해제
-		// credentials {
-		//     username = providers.gradleProperty('nexusUser').get()
-		//     password = providers.gradleProperty('nexusPass').get()
-		// }
-	}
-	
-	// 로컬 빌드 테스트용 Maven Central
-	// mavenCentral()
-}
+// 저장소(Nexus/Maven Central) 전환은 settings.gradle의 dependencyResolutionManagement에서
+// NEXUS_MAVEN_URL 환경변수를 기준으로 중앙 관리한다 (repositoriesMode = PREFER_SETTINGS).
 
 ext {
 	queryDslVersion = '5.1.0'

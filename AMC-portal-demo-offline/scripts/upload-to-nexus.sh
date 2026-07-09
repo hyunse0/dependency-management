@@ -3,11 +3,8 @@
 # build/maven-repo/ 하위 아티팩트를 일괄 업로드한다.
 #
 # 사용 예:
-NEXUS_URL=http://10.250.104.160:8081 \
-NEXUS_REPO=private-maven \
-NEXUS_USER=admin \
-NEXUS_PASS='sh110930sh35!' \
-#   ./scripts/upload-to-nexus.sh
+#   NEXUS_USER=admin NEXUS_PASS='...' ./scripts/upload-to-nexus.sh
+# (NEXUS_URL 을 안 넘기면 루트 nexus.env 값을 사용한다)
 #
 # 옵션 환경변수:
 #   REPO_DIR      업로드할 로컬 maven 레포지토리 루트 (기본 build/maven-repo)
@@ -15,6 +12,12 @@ NEXUS_PASS='sh110930sh35!' \
 #   INCLUDE_SRC   1이면 -sources/-javadoc 도 업로드 (기본 1)
 
 set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+if [[ -z "${NEXUS_URL:-}" && -f "$ROOT/nexus.env" ]]; then
+  source "$ROOT/nexus.env"
+  NEXUS_URL="http://${NEXUS_HOST}:${NEXUS_PORT}"
+fi
 
 : "${NEXUS_URL:?NEXUS_URL 환경변수 필요 (예: http://nexus.local:8081)}"
 : "${NEXUS_REPO:?NEXUS_REPO 환경변수 필요 (예: maven-hosted)}"

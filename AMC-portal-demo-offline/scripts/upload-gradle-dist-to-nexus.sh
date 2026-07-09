@@ -7,17 +7,20 @@
 #   2) Deployment policy = Allow redeploy (선택, 재업로드 시 편함)
 #
 # 사용 예:
-#   GRADLE_VERSION=8.14.2 \
-#   NEXUS_URL=http://10.250.104.160:8081 \
-#   NEXUS_REPO=raw-private \
-#   NEXUS_USER=admin \
-#   NEXUS_PASS='sh110930sh35!' \
+#   GRADLE_VERSION=8.14.2 NEXUS_REPO=raw-private NEXUS_USER=admin NEXUS_PASS='...' \
 #     ./scripts/upload-gradle-dist-to-nexus.sh
+# (NEXUS_URL 을 안 넘기면 루트 nexus.env 값을 사용한다)
 
 set -euo pipefail
 
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+if [[ -z "${NEXUS_URL:-}" && -f "$ROOT/nexus.env" ]]; then
+  source "$ROOT/nexus.env"
+  NEXUS_URL="http://${NEXUS_HOST}:${NEXUS_PORT}"
+fi
+
 GRADLE_VERSION="${GRADLE_VERSION:-8.14.2}"
-: "${NEXUS_URL:?NEXUS_URL 필요 (예: http://10.250.104.160:8081)}"
+: "${NEXUS_URL:?NEXUS_URL 필요 (예: http://nexus.local:8081)}"
 : "${NEXUS_REPO:?NEXUS_REPO 필요 (예: raw-private)}"
 : "${NEXUS_USER:?NEXUS_USER 필요}"
 : "${NEXUS_PASS:?NEXUS_PASS 필요}"

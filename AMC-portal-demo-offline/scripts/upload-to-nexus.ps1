@@ -1,5 +1,5 @@
 param(
-    [string]$NEXUS_URL = "http://10.250.104.160:8081",
+    [string]$NEXUS_URL = $null,
     [string]$NEXUS_REPO = "private-maven",
     [string]$NEXUS_USER = "admin",
     [string]$NEXUS_PASS = "비밀번호",
@@ -8,6 +8,20 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+# NEXUS_URL 이 명시/환경변수로 안 오면 nexus.env(주소 단일 관리 파일)에서 읽는다.
+if (-not $NEXUS_URL) {
+    if ($env:NEXUS_URL) {
+        $NEXUS_URL = $env:NEXUS_URL
+    } else {
+        $nexusEnvFile = Join-Path $PSScriptRoot "..\..\nexus.env"
+        if (-not (Test-Path $nexusEnvFile)) { throw "nexus.env 를 찾을 수 없습니다: $nexusEnvFile" }
+        $vars = @{}
+        Get-Content $nexusEnvFile | Where-Object { $_ -match '^\s*([A-Z_]+)=(.*)$' } |
+            ForEach-Object { $vars[$matches[1]] = $matches[2].Trim() }
+        $NEXUS_URL = "http://$($vars['NEXUS_HOST']):$($vars['NEXUS_PORT'])"
+    }
+}
 
 if (!(Test-Path $REPO_DIR)) {
     Write-Host "ERROR: $REPO_DIR 가 없습니다." -ForegroundColor Red

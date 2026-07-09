@@ -1,1 +1,13 @@
 .gradle/
+.gradle-test-home/
+
+# npm
+node_modules/
+npm-test/
+
+# pypi
+.venv-test/
+wheels/
+wheels-win/
+*.whl
+__pycache__/
